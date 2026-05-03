@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数组排序工具</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px;
+        }
+        
+        .container { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); 
+            max-width: 550px; 
+            width: 100%; 
+        }
+        
+        h1 { 
+            color: #333; 
+            margin-bottom: 30px; 
+            text-align: center; 
+            font-size: 28px;
+        }
+        
+        .form-group { 
+            margin-bottom: 20px; 
+        }
+        
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            color: #555; 
+            font-weight: 600; 
+            font-size: 14px;
+        }
+        
+        input { 
+            width: 100%; 
+            padding: 12px 15px; 
+            border: 2px solid #ddd; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            transition: border-color 0.3s, box-shadow 0.3s; 
+            font-family: 'Monaco', 'Courier New', monospace;
+        }
+        
+        input:focus { 
+            outline: none; 
+            border-color: #667eea; 
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        input:disabled {
+            background-color: #f5f5f5;
+        }
+        
+        button { 
+            width: 100%; 
+            padding: 12px 20px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: transform 0.2s, box-shadow 0.2s; 
+        }
+        
+        button:hover:not(:disabled) { 
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled { 
+            background: linear-gradient(135deg, #ccc 0%, #aaa 100%);
+            cursor: not-allowed; 
+        }
+        
+        .result { 
+            margin-top: 30px; 
+            padding: 20px; 
+            background: #f0f4ff; 
+            border-radius: 8px; 
+            border-left: 4px solid #667eea; 
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result h3 { 
+            color: #667eea; 
+            margin-bottom: 12px; 
+            font-size: 16px;
+        }
+        
+        .result p { 
+            color: #555; 
+            word-break: break-all; 
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        
+        .result p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .error { 
+            border-left-color: #e74c3c; 
+            background: #ffe8e8; 
+        }
+        
+        .error h3 { 
+            color: #e74c3c; 
+        }
+        
+        .error p {
+            color: #c0392b;
+        }
+        
+        .example-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #1565c0;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <h1>🔢 数组排序工具</h1>
+            
+            <div class="form-group">
+                <label for="arrayInput">输入数组 (用逗号分隔):</label>
+                <input 
+                    id="arrayInput"
+                    v-model="inputArray" 
+                    type="text" 
+                    placeholder="例如: 64, 34, 25, 12, 22"
+                    @keyup.enter="sortArray"
+                    :disabled="loading"
+                />
+                <div class="example-hint">按 Enter 键或点击排序按钮</div>
+            </div>
+            
+            <button @click="sortArray" :disabled="loading">
+                {{ loading ? '⏳ 排序中...' : '✨ 排序' }}
+            </button>
+            
+            <div v-if="result" :class="['result', { error: result.error }]">
+                <h3>{{ result.error ? '❌ 错误' : '✅ 排序成功' }}</h3>
+                <p v-if="result.error">{{ result.error }}</p>
+                <template v-else>
+                    <p><strong>原数组:</strong></p>
+                    <p style="margin-left: 10px; color: #667eea;">[{{ inputArray }}]</p>
+                    <p style="margin-top: 12px;"><strong>排序后:</strong></p>
+                    <p style="margin-left: 10px; color: #27ae60;">[{{ result.sorted.join(', ') }}]</p>
+                    <p style="margin-top: 12px; color: #999;"><strong>数组大小:</strong> {{ result.size }}</p>
+                </template>
+            </div>
+
+            <div class="info-box">
+                📡 后端 API: <code>http://localhost:8000</code><br>
+                📖 API 文档: <code>http://localhost:8000/docs</code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    inputArray: '64, 34, 25, 12, 22, 11, 90',
+                    result: null,
+                    loading: false
+                };
+            },
+            methods: {
+                async sortArray() {
+                    this.result = null;
+                    this.loading = true;
+
+                    try {
+                        // 解析输入
+                        const arr = this.inputArray
+                            .split(',')
+                            .map(s => {
+                                const num = parseInt(s.trim());
+                                if (isNaN(num)) throw new Error(`"${s.trim()}" 不是有效的数字`);
+                                return num;
+                            });
+
+                        if (arr.length === 0) throw new Error('请输入至少一个数字');
+                        if (arr.length > 10000) throw new Error('数组大小不能超过 10000');
+
+                        // 调用后端 API
+                        const response = await fetch('http://localhost:8000/api/sort', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ array: arr })
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`连接失败 (${response.status})，请确保后端已启动在 http://localhost:8000`);
+                        }
+                        
+                        const data = await response.json();
+                        if (data.error) {
+                            this.result = { error: data.error };
+                        } else {
+                            this.result = { sorted: data.sorted, size: data.size };
+                        }
+                    } catch (error) {
+                        this.result = { error: error.message };
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
